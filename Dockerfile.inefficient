@@ -1,0 +1,23 @@
+# Absichtlich ineffizientes Dockerfile (Vergleich zu ./Dockerfile)
+
+# Komplettes SDK im finalen Image -> sehr groß (~2 GB)
+FROM mcr.microsoft.com/dotnet/sdk:10.0
+
+# Unnötige Tools, viele Layer, apt-Cache wird nicht gelöscht
+RUN apt-get update
+RUN apt-get install -y curl wget vim git nano procps net-tools
+RUN apt-get install -y iputils-ping
+
+WORKDIR /app
+
+# Ganzer Code vor dem Restore kopiert -> kein Layer-Caching
+COPY . .
+
+RUN dotnet restore
+RUN dotnet build
+
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+
+# Läuft als root, kompiliert beim Start neu, kein Healthcheck
+CMD dotnet run --no-launch-profile

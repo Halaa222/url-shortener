@@ -5,10 +5,10 @@
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /src
 
-# Erst nur die Projektdatei -> Restore bleibt im Cache, solange sich Pakete nicht ändern
-COPY global.json UrlShortener.csproj ./
+# Erst nur Projekt- und Lock-Datei -> Restore bleibt im Cache, solange sich Pakete nicht ändern
+COPY global.json UrlShortener.csproj packages.lock.json ./
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
-    dotnet restore UrlShortener.csproj
+    dotnet restore UrlShortener.csproj --locked-mode
 
 COPY . .
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
@@ -16,6 +16,8 @@ RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
 
 # ---------- Runtime-Stage (nur ASP.NET-Runtime, kein SDK) ----------
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS final
+# Sicherheitsupdates für Basis-Image
+RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build /app/publish .
 
